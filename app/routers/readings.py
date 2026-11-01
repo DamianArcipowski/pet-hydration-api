@@ -28,6 +28,13 @@ def daily_buckets(rows, days):
     ]
 
 
+def daily_buckets_from_summary(rows, days):
+    totals = {str(r["day"]): r["total_ml"] for r in rows}
+    today = date.today()
+    dates = [today - timedelta(days=i) for i in range(days - 1, -1, -1)]
+    return [{"label": d.strftime("%d.%m"), "value": totals.get(str(d), 0)} for d in dates]
+
+
 @router.post("/readings", status_code=204)
 async def post_reading(request: Request, x_device_mac=Header(..., alias="x-device-mac")):
     mac = x_device_mac.upper().strip()
@@ -110,12 +117,12 @@ def get_intake(device_id: int, period: str = Query("day")):
         elif period in ("week", "month"):
             days = 7 if period == "week" else 30
             cur.execute(
-                "SELECT DATE(recorded_at) AS day, weight_g FROM readings "
-                "WHERE device_id = %s AND recorded_at >= CURDATE() - INTERVAL %s DAY "
-                "AND calibrated = 1 ORDER BY recorded_at ASC",
+                "SELECT `date` AS day, total_ml FROM daily_summaries "
+                "WHERE device_id = %s AND `date` >= CURDATE() - INTERVAL %s DAY "
+                "ORDER BY `date` ASC",
                 (device_id, days - 1),
             )
-            data = daily_buckets(cur.fetchall(), days)
+            data = daily_buckets_from_summary(cur.fetchall(), days)
 
     total = sum(d["value"] for d in data)
     return {"period": period, "total": round(total), "data": data}
