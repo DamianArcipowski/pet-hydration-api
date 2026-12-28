@@ -7,7 +7,7 @@ from fastapi import Header, HTTPException
 
 from database import get_cursor, get_db
 
-PBKDF2_ITERATIONS = 200_000
+PBKDF2_ITERATIONS = 600_000
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MAC_REGEX = re.compile(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
 SESSION_IDLE_DAYS = 7
